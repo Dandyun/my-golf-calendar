@@ -1,0 +1,12 @@
+/* December 3: only two presentation adjustments. */
+/* Suppress the on-image disclaimer, without touching photos or courseBody(). */
+.details-content .course-photo .photo-credit,
+.map-course-sheet .course-photo .photo-credit { display: none !important; }
+/* Search Course return link appears only when opened from a selected week. */
+.search-page .search-return-week {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 6px 0 10px; margin: 0 0 5px; border: 0;
+  color: #5b7461; background: transparent; font: inherit;
+  font-size: 14px; cursor: pointer;
+}
+.search-page .course-results-title { justify-content: flex-end; }
