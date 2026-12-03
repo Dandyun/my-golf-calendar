@@ -264,11 +264,54 @@ def update_dec3(src):
     return DEC3_VERSION+'\n'+src
 
 
+
+# December 3 follow-up: five focused requested refinements only.
+# Does not touch courseBody(), hole layouts, course images, map, filters, or plans.
+FOLLOWUP_VERSION='/* golf-p9: weekly-spacing-and-suggestion-five-fixes */'
+
+def update_followup(src):
+    if FOLLOWUP_VERSION in src:
+        return src
+
+    # Suggested card: show course and warm-up/hole summary only.
+    # Saved-plan cards retain their full Leave / Arrive / Tee-time schedule.
+    begin=src.find('  function planCard(')
+    end=src.find('  function calendarControls(',begin)
+    if begin<0 or end<0:
+        raise ValueError('Could not locate planCard safely')
+    card=src[begin:end]
+    start=card.find('<dl><div><dt>Leave</dt>')
+    stop=card.find('</dl>',start)+len('</dl>')
+    if start<0 or stop<len('</dl>'):
+        raise ValueError('Could not isolate suggestion timing rows')
+    card=card[:start]+"${suggested?'':`"+card[start:stop]+"`}"+card[stop:]
+    src=src[:begin]+card+src[end:]
+
+    # The suggestion comes from a specific selected calendar day.
+    src=replace_once(src,
+        "  s.planningReturnDate=null;",
+        "  s.planningReturnDate=null;\n  s.suggestionReturnDate=null;")
+
+    # Distinguish suggestion detail from a normal Search Course result.
+    src=replace_once(src,
+        "function courseScreen(){const c=currentCourse();return `${topbar('Search course')}",
+        "function courseScreen(){const c=currentCourse();return `${topbar(s.courseFrom==='suggestion'?'Calendar':'Search course')}")
+
+    src=replace_once(src,
+        "if(act==='suggestionPlan'){const c=bestSuggestion();s.courseId=c.id;s.courseFrom='search';s.detailTab='info';s.teeIndex=0;navigate('course');return;}",
+        "if(act==='suggestionPlan'){const c=bestSuggestion();s.courseId=c.id;s.courseFrom='suggestion';s.suggestionReturnDate=s.selectedDate;s.detailTab='info';s.teeIndex=0;navigate('course');return;}")
+
+    src=replace_once(src,
+        "if(s.screen==='course')navigate(s.courseFrom==='map'?'map':'search');",
+        "if(s.screen==='course'){if(s.courseFrom==='suggestion'){if(s.suggestionReturnDate)s.selectedDate=s.suggestionReturnDate;s.courseFrom='search';navigate('week');}else navigate(s.courseFrom==='map'?'map':'search');}")
+    return FOLLOWUP_VERSION+'\n'+src
+
+
 def main():
     if not APP.is_file() or not HTML.is_file():
         sys.exit('Missing site/app.js or site/index.html')
     original=APP.read_text(encoding='utf-8')
-    try: patched=update_dec3(update_saved_plan_edit(update_app(original)))
+    try: patched=update_followup(update_dec3(update_saved_plan_edit(update_app(original))))
     except ValueError as exc:sys.exit('Safe patch aborted without altering any files: '+str(exc))
     page=HTML.read_text(encoding='utf-8')
     if './v6.css' not in page:
@@ -281,6 +324,6 @@ def main():
         page=page.replace('</head>','  <link rel="stylesheet" href="./dec3.css" />\n</head>',1)
     APP.write_text(patched,encoding='utf-8')
     HTML.write_text(page,encoding='utf-8')
-    print('Applied only December 3 changes on top of prior patches. Custom Course Preview remains intact.')
+    print('Applied the five suggestion/spacing refinements on top of prior patches. Custom Course Preview remains intact.')
 
 if __name__=='__main__':main()
