@@ -206,19 +206,81 @@ def update_saved_plan_edit(src):
     return EDIT_PLAN_VERSION+'\n'+src
 
 
+# December 3: ONLY the six changes requested. These edits are applied after the
+# existing seven UI changes and edit-in-place plan support. No courseBody changes.
+DEC3_VERSION='/* golf-p8: december-3-six-requested-changes */'
+
+
+def update_dec3(src):
+    if DEC3_VERSION in src:
+        return src
+    # 1. Weekly landing screen: remove the top-left '< Calendar' shortcut only.
+    src=replace_once(src,
+        '<div class="week-page-top"><button data-act="home" class="back-button" aria-label="Back to month calendar">${icon(\'back\',22)} Calendar</button></div><h1>My Golf Calendar</h1>',
+        '<h1>My Golf Calendar</h1>')
+
+    # 2. Monthly view: keep the calendar tiles, remove only the saved-plan widget.
+    src=replace_once(src,
+        '<h1>My Golf Calendar</h1>${savedPlansOnHome()}${calendarControls(true)}${month()}',
+        '<h1>My Golf Calendar</h1>${calendarControls(true)}${month()}')
+
+    # 3. Course search: keep the saved filter, remove the suggested heading.
+    src=replace_once(src,
+        '<span>${s.searchSavedOnly?\'Saved courses\':\'Suggested courses\'}</span><button type="button" class="saved-course-filter',
+        '<button type="button" class="saved-course-filter')
+
+    # 4. Course photo label is hidden by site/dec3.css only. The user's own
+    #    courseBody() and custom hole-layout markup remain BYTE-FOR-BYTE intact.
+
+    # 5. Add an estimated four-hour round endpoint to the existing itinerary.
+    src=replace_once(src,
+        "    events.push({time:p.tee,title:'Target tee time',desc:'Confirm your reservation separately.'});\n    return events;",
+        "    events.push({time:p.tee,title:'Target tee time',desc:'Confirm your reservation separately.'});\n    events.push({time:offsetTime(p.tee,240),title:'Estimated finish',desc:'Approximately 4 hours of play after tee time'});\n    return events;")
+
+    # 6. Only when search is opened via a week's create button, show a
+    #    Calendar back button that returns to that very same selected day.
+    src=replace_once(src, "  s.searchSavedOnly=false;",
+        "  s.searchSavedOnly=false;\n  s.planningFromWeek=false;\n  s.planningReturnDate=null;")
+    src=replace_once(src,
+        "Create a new plan`,'searchPage'",
+        "Create a new plan`,'planSearch'")
+    src=replace_once(src,
+        "Create another plan`,'searchPage'",
+        "Create another plan`,'planSearch'")
+    src=replace_once(src,
+        '<section class="search-page"><h1>Search Course</h1>',
+        '<section class="search-page">${s.planningFromWeek?`<button type="button" class="search-return-week" data-act="returnToWeek">${icon(\'back\',19)} <span>Calendar</span></button>`:\'\'}<h1>Search Course</h1>')
+    # Returning from Map to Search should preserve the original week context.
+    # Tapping the bottom Course tab still starts a fresh Search without it.
+    src=replace_once(src,
+        'data-act="searchPage" aria-label="Back to Search Course"',
+        'data-act="mapBackToSearch" aria-label="Back to Search Course"')
+    src=replace_once(src,
+        "    if(act==='searchPage'){s.mapSelectedId=null;s.search='';navigate('search');return;}",
+        "    if(act==='planSearch'){s.planningFromWeek=true;s.planningReturnDate=s.selectedDate;s.mapSelectedId=null;s.search='';navigate('search');return;}\n"
+        "    if(act==='returnToWeek'){if(s.planningReturnDate)s.selectedDate=s.planningReturnDate;s.planningFromWeek=false;navigate('week');return;}\n"
+        "    if(act==='mapBackToSearch'){s.mapSelectedId=null;s.search='';navigate('search');return;}\n"
+        "    if(act==='searchPage'){s.mapSelectedId=null;s.search='';s.planningFromWeek=false;navigate('search');return;}")
+    return DEC3_VERSION+'\n'+src
+
+
 def main():
     if not APP.is_file() or not HTML.is_file():
         sys.exit('Missing site/app.js or site/index.html')
     original=APP.read_text(encoding='utf-8')
-    try: patched=update_saved_plan_edit(update_app(original))
+    try: patched=update_dec3(update_saved_plan_edit(update_app(original)))
     except ValueError as exc:sys.exit('Safe patch aborted without altering any files: '+str(exc))
     page=HTML.read_text(encoding='utf-8')
     if './v6.css' not in page:
         if '</head>' not in page:sys.exit('Cannot find </head>; no files changed')
         page=page.replace('</head>','  <link rel="stylesheet" href="./v6.css" />\n</head>',1)
     if not (ROOT/'site'/'v6.css').is_file():sys.exit('Missing site/v6.css; no files changed')
+    if not (ROOT/'site'/'dec3.css').is_file():sys.exit('Missing site/dec3.css; no files changed')
+    if './dec3.css' not in page:
+        if '</head>' not in page:sys.exit('Cannot find </head>; no files changed')
+        page=page.replace('</head>','  <link rel="stylesheet" href="./dec3.css" />\n</head>',1)
     APP.write_text(patched,encoding='utf-8')
     HTML.write_text(page,encoding='utf-8')
-    print('Applied v6 plus edit-existing-plan feature. Custom Course Preview was not changed.')
+    print('Applied only December 3 changes on top of prior patches. Custom Course Preview remains intact.')
 
 if __name__=='__main__':main()
