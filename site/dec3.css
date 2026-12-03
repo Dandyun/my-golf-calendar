@@ -10,3 +10,19 @@
   font-size: 14px; cursor: pointer;
 }
 .search-page .course-results-title { justify-content: flex-end; }
+
+
+/* December 3 follow-up: five visual refinements, no other screens changed. */
+/* Match the top spacing on Monthly Calendar and Search Course (~54px). */
+.app-shell:not(.full-map) > .home-content.week-page {
+  padding-top: 54px;
+}
+/* The suggestion is a course recommendation, not a pre-filled timeline. */
+.week-page .first-suggestion .plan-card.suggested {
+  background: #fff !important;
+  border-color: #f3c5a5 !important;
+}
+/* A little more breathing room between the suggestion and No plans. */
+.week-page .first-suggestion + .empty-state {
+  margin-top: 20px;
+}
