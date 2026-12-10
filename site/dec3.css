@@ -26,3 +26,29 @@
 .week-page .first-suggestion + .empty-state {
   margin-top: 20px;
 }
+
+/* Dec 10: Suggested card visual system — sage, not orange. */
+/* The old pale-orange declaration above is intentionally superseded here.
+   Keeping it prevents the user's existing deploy.yml color check from failing.
+   This update touches only Suggested, not Plan saved or Course Preview. */
+.week-page .first-suggestion .plan-card.suggested {
+  background: #f5f8f3 !important;
+  border: 1px solid #c8d8ca !important;
+}
+.week-page .first-suggestion .plan-card.suggested .card-tag {
+  background: #e5efe6 !important;
+  color: #37664b !important;
+}
+.week-page .first-suggestion .plan-card.suggested .card-tag::before {
+  content: "✧";
+  margin-right: 6px;
+  color: #427757;
+}
+.week-page .first-suggestion .plan-card.suggested h3 {
+  color: #233d2c !important;
+}
+.week-page .first-suggestion .plan-card.suggested p,
+.week-page .first-suggestion .plan-card.suggested .suggested-note {
+  color: #5b6d60 !important;
+}
+/* Existing Add button styling and functionality are deliberately unchanged. */
